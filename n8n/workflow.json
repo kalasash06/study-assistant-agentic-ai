@@ -1,0 +1,564 @@
+{
+  "id": "studyAssistant01",
+  "name": "Study Material Generator",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Start Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "study-start",
+        "options": {}
+      },
+      "webhookId": "7c1f3a52-9d4e-4b8a-a6c1-2e5f8b0d4a11"
+    },
+    {
+      "id": "n2",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "apiUrl",
+              "name": "apiUrl",
+              "type": "string",
+              "value": "http://127.0.0.1:8000"
+            },
+            {
+              "id": "fromEmail",
+              "name": "fromEmail",
+              "type": "string",
+              "value": "sender@example.com"
+            },
+            {
+              "id": "toEmail",
+              "name": "toEmail",
+              "type": "string",
+              "value": "test.inbox@example.com"
+            },
+            {
+              "id": "outputDir",
+              "name": "outputDir",
+              "type": "string",
+              "value": "/home/YOUR_USER/.n8n-files"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Generate Material",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.apiUrl }}/runs",
+        "options": {
+          "timeout": 1800000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $('Start Webhook').first().json.body.topic, num_questions: $('Start Webhook').first().json.body.num_questions || 4, callback_url: $execution.resumeUrl }) }}"
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Wait for Teacher",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {}
+      },
+      "webhookId": "b84e0d27-5a19-4f63-9c0b-71d2e6a3f9c5"
+    },
+    {
+      "id": "n5",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.body.status }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n6",
+      "name": "Store Approved Output (file)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        -120
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "text",
+        "options": {}
+      }
+    },
+    {
+      "id": "n7",
+      "name": "Store Approved Output (prepare)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        -120
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a",
+              "name": "text",
+              "type": "string",
+              "value": "={{ $('Wait for Teacher').first().json.body.content }}\n\nApproved by: {{ $('Wait for Teacher').first().json.body.approver }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n8",
+      "name": "Store Approved Output",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        -120
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Settings').first().json.outputDir }}/{{ $('Wait for Teacher').first().json.body.run_id }}.txt",
+        "options": {}
+      }
+    },
+    {
+      "id": "n9",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1760,
+        -120
+      ],
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.fromEmail }}",
+        "toEmail": "={{ $('Settings').first().json.toEmail }}",
+        "subject": "=Study material: {{ $('Wait for Teacher').first().json.body.topic }} [STUDY-{{ $('Wait for Teacher').first().json.body.run_id }}]",
+        "emailFormat": "text",
+        "text": "={{ $('Wait for Teacher').first().json.body.content }}\n\nApproved by: {{ $('Wait for Teacher').first().json.body.approver }}\nReference: STUDY-{{ $('Wait for Teacher').first().json.body.run_id }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "studySmtp",
+          "name": "Study SMTP"
+        }
+      }
+    },
+    {
+      "id": "n10",
+      "name": "Verify Receipt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.apiUrl }}/runs/{{ $('Wait for Teacher').first().json.body.run_id }}/verify-email",
+        "options": {
+          "timeout": 1800000
+        }
+      }
+    },
+    {
+      "id": "n11",
+      "name": "Received?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.received }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n12",
+      "name": "Record Delivery (file)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        -200
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "text",
+        "options": {}
+      }
+    },
+    {
+      "id": "n13",
+      "name": "Record Delivery (prepare)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2420,
+        -200
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a",
+              "name": "text",
+              "type": "string",
+              "value": "={{ JSON.stringify($json) }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n14",
+      "name": "Record Delivery",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2860,
+        -200
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Settings').first().json.outputDir }}/{{ $('Wait for Teacher').first().json.body.run_id }}.delivery.json",
+        "options": {}
+      }
+    },
+    {
+      "id": "n15",
+      "name": "Delivery Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "errorMessage": "Email was sent but not found in the test inbox"
+      }
+    },
+    {
+      "id": "n16",
+      "name": "Record Rejection (file)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        220
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "text",
+        "options": {}
+      }
+    },
+    {
+      "id": "n17",
+      "name": "Record Rejection (prepare)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        220
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a",
+              "name": "text",
+              "type": "string",
+              "value": "={{ JSON.stringify($json.body) }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n18",
+      "name": "Record Rejection",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        220
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Settings').first().json.outputDir }}/{{ $('Wait for Teacher').first().json.body.run_id }}.rejected.json",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Store Approved Output (prepare)": {
+      "main": [
+        [
+          {
+            "node": "Store Approved Output (file)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Approved Output (file)": {
+      "main": [
+        [
+          {
+            "node": "Store Approved Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Delivery (prepare)": {
+      "main": [
+        [
+          {
+            "node": "Record Delivery (file)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Delivery (file)": {
+      "main": [
+        [
+          {
+            "node": "Record Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Rejection (prepare)": {
+      "main": [
+        [
+          {
+            "node": "Record Rejection (file)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Rejection (file)": {
+      "main": [
+        [
+          {
+            "node": "Record Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Webhook": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Generate Material",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Material": {
+      "main": [
+        [
+          {
+            "node": "Wait for Teacher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Teacher": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Approved Output": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "main": [
+        [
+          {
+            "node": "Verify Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Receipt": {
+      "main": [
+        [
+          {
+            "node": "Received?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Store Approved Output (prepare)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Rejection (prepare)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Received?": {
+      "main": [
+        [
+          {
+            "node": "Record Delivery (prepare)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delivery Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

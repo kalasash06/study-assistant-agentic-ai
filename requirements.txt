@@ -1,0 +1,15 @@
+crewai==1.15.49
+langgraph==1.2.25
+langgraph-checkpoint-sqlite==3.1.3
+a2a-sdk[http-server]==1.4.0
+fastapi
+uvicorn
+httpx
+python-dotenv
+pypdf
+python-docx
+python-pptx
+rank-bm25
+streamlit
+python-multipart
+pytest

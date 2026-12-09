@@ -1,0 +1,49 @@
+# Agentic AI Assignment – Study Material and Quiz Generator
+
+### 1. Use Case
+A study assistant that creates study notes, multiple-choice questions (MCQs), and answer keys from uploaded study materials using AI.
+
+### 2. Business Problem
+Students and teachers spend time preparing notes and questions manually. Also, AI can sometimes give incorrect information. Our project helps generate study materials and allows teachers to check them before sharing.
+
+### 3. Objective
+- Generate notes, MCQs, and answer keys from uploaded documents.
+- Give answers based on the uploaded study materials.
+- Show references to the original documents.
+- Identify missing information and conflicting answers.
+- Allow teacher approval before sending the content through email.
+
+### 4. Proposed Orchestration and Workflow
+1. **Upload:** User uploads study material.
+2. **RAG:** The system finds relevant information from the uploaded documents.
+3. **AI Agents:** Agents generate notes, questions, and answers.
+4. **LangGraph:** Manages the flow between different steps.
+5. **Review:** The reviewer checks the generated content for incorrect or conflicting information.
+6. **Teacher Approval:** Teacher checks the content and approves or rejects it.
+7. **Email:** n8n sends the approved content through email.
+
+### 5. Technology Used
+- **Python:** Main programming language.
+- **Groq API:** Used to access the AI model.
+- **RAG:** Finds relevant information from documents.
+- **CrewAI:** Used to create multiple AI agents.
+- **LangGraph:** Manages the workflow.
+- **A2A:** Allows agents to communicate with each other.
+- **FastAPI:** Handles backend operations.
+- **Streamlit:** Used to create the website.
+- **n8n:** Used for email automation.
+- **Docker:** Used to run n8n.
+
+### 6. Test Cases and Expected Outcome
+- **Normal Generation:** Generates notes, questions, and answers from uploaded material.
+- **Missing Information:** Shows a warning when the uploaded material does not contain enough information about a topic.
+- **Teacher Rejection:** Records the rejection and does not send an email.
+- **Conflicting Information:** Identifies different information in uploaded documents and asks for a decision.
+- **Teacher Approval:** Sends the approved study material through email.
+
+### 7. Conclusion
+Our project uses AI agents to generate study materials from uploaded documents. It also includes checking and teacher approval to make the generated content more reliable.
+
+### 8. Documents
+- GitHub Repository: [Add your repository link]
+- Project source code and supporting files.
